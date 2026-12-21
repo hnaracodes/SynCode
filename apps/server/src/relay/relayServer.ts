@@ -137,7 +137,9 @@ export function relayedResponseHeaders(hostHeaders: Record<string, string>): Hea
   headers.set('Content-Type', contentType);
   for (const name of ['etag', 'last-modified']) {
     const value = lower.get(name);
-    if (value !== undefined && value.length <= 200 && !/[\r\n]/.test(value)) headers.set(name, value);
+    // Visible ASCII only. Checking just CR/LF let a NUL through, and
+    // `Headers.set` throws on one: a host-written header crashed the relay.
+    if (value !== undefined && value.length <= 200 && /^[\t\x20-\x7e]*$/.test(value)) headers.set(name, value);
   }
   headers.set('Cache-Control', 'no-store');
   headers.set('X-Content-Type-Options', 'nosniff');
@@ -295,6 +297,24 @@ export function createRelayServer(options: RelayServerOptions): RelayServer {
     return { ok: true, share, hostSecret };
   }
 
+  /**
+   * A close reason as `ws` will accept it: at most 123 BYTES. The host's
+   * reason was cut to 120 characters, and 100 'é's are 200 bytes, which made
+   * `close()` throw. Cut by bytes, never inside a character.
+   */
+  function closeReason(reason: unknown): string {
+    if (typeof reason !== 'string') return '';
+    let out = '';
+    let bytes = 0;
+    for (const ch of reason) {
+      const size = Buffer.byteLength(ch, 'utf8');
+      if (bytes + size > 123) break;
+      out += ch;
+      bytes += size;
+    }
+    return out;
+  }
+
   function onHostFrame(share: Share, frame: HostToRelay): void {
     switch (frame.t) {
       case 'http_res': {
@@ -331,7 +351,7 @@ export function createRelayServer(options: RelayServerOptions): RelayServer {
         const guest = share.guests.get(frame.id);
         if (guest === undefined) return;
         share.guests.delete(frame.id);
-        guest.close(sendableCloseCode(frame.code), frame.reason);
+        guest.close(sendableCloseCode(frame.code), closeReason(frame.reason));
         return;
       }
       case 'ws_opened':
@@ -384,7 +404,13 @@ export function createRelayServer(options: RelayServerOptions): RelayServer {
             return;
           }
           if (share.host !== ws) return; // replaced by a reclaim; ignore stragglers
-          onHostFrame(share, frame);
+          // Anyone can register as a host, so frame contents are untrusted. A
+          // throw here would end the hosted server and every room on it.
+          try {
+            onHostFrame(share, frame);
+          } catch (error) {
+            console.warn(`[relay] dropped a host frame: ${error instanceof Error ? error.message : String(error)}`);
+          }
         });
 
         ws.on('close', () => {

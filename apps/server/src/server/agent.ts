@@ -252,6 +252,9 @@ export function startAgent(room: Room, emit: EmitFn, deps: AgentDeps = {}): Agen
    * (first real-model run, 2026-11-23). Outside a turn the gate refuses quietly.
    */
   let turnActive = false;
+  // Set by stop(). The prompt queue is closed then, and pushing into a closed
+  // queue throws; a prompt that reaches a stopped agent must be a no-op.
+  let stopped = false;
 
   function clearWatchdog(): void {
     if (watchdog === null) return;
@@ -567,6 +570,7 @@ export function startAgent(room: Room, emit: EmitFn, deps: AgentDeps = {}): Agen
 
   return {
     submit(prompt: PendingPrompt): void {
+      if (stopped) return;
       const batch = turns.submit(prompt, deps.roster?.() ?? null);
       if (batch !== null) {
         deliver(batch);
@@ -606,6 +610,7 @@ export function startAgent(room: Room, emit: EmitFn, deps: AgentDeps = {}): Agen
       await session.interrupt();
     },
     stop(): void {
+      stopped = true;
       clearWatchdog();
       prompts.close();
     },

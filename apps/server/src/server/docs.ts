@@ -311,6 +311,12 @@ export function createDocRegistry(emit: EmitFn, options: DocRegistryOptions = {}
     }
 
     const currentText = state.doc.text;
+    if (typeof currentText !== 'string') {
+      // applySync refuses this; kept as a second net because this runs in a
+      // timer, where a throw is an uncaught exception that ends the process.
+      state.dirty = false;
+      return;
+    }
     const currentHash = hashOf(currentText);
     if (currentHash === state.lastFlushedHash) {
       // Guard 1b: byte-identical to what we last wrote. Without this, a
@@ -322,7 +328,15 @@ export function createDocRegistry(emit: EmitFn, options: DocRegistryOptions = {}
       return;
     }
 
-    writeFileSync(real, currentText, 'utf8');
+    try {
+      writeFileSync(real, currentText, 'utf8');
+    } catch (error) {
+      // EACCES, ENOSPC, EISDIR...: the edit stays in the CRDT and in every
+      // peer's editor; only the disk copy is behind. Never let a timer throw.
+      state.dirty = false;
+      console.warn(`[docs] could not write ${key}: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
     const author = state.pendingAuthor;
     const bytesDelta =
       Buffer.byteLength(currentText, 'utf8') - Buffer.byteLength(state.lastFlushedText ?? '', 'utf8');
@@ -467,6 +481,13 @@ export function createDocRegistry(emit: EmitFn, options: DocRegistryOptions = {}
       const changes = decodeChangeBundle(payloadBase64);
       const before = Automerge.getHeads(state.doc);
       const [newDoc] = Automerge.applyChanges(state.doc, changes);
+      // A client controls these bytes. A change that turns the root `text`
+      // into a number, a map or nothing is well-formed Automerge and would
+      // be accepted, then crash the flush timer (and the process) 400 ms
+      // later. The document is a text file: refuse anything that is not one.
+      if (typeof (newDoc as { text?: unknown }).text !== 'string') {
+        throw new Error('That change does not leave the file as text.');
+      }
       state.doc = newDoc;
       const after = Automerge.getHeads(newDoc);
       if (headsEqual(before, after)) return { broadcast: null };

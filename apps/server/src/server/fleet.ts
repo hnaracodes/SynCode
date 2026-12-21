@@ -79,6 +79,11 @@ export function computeResourceCap(totalMemBytes: number): number {
  *  room — see `RoomRuntime.workspaceWatcher`'s own comment for the same gap).
  *  So "how many agents are running" is the map size MINUS this set, not the
  *  map size alone. */
+/** Whether `agentId` has a logged `agent_stopped`: its handle may still exist, but it takes no input. */
+export function isAgentStopped(runtime: FleetRuntime, agentId: AgentId): boolean {
+  return stoppedAgentIds(runtime).has(agentId);
+}
+
 function stoppedAgentIds(runtime: FleetRuntime): Set<AgentId> {
   const stopped = new Set<AgentId>();
   for (const event of runtime.sink.read()) {

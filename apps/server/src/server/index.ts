@@ -11,7 +11,7 @@ import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { WebSocketServer } from 'ws';
-import type { WebSocket } from 'ws';
+import type { RawData, WebSocket } from 'ws';
 import { createTerminalRoom } from './terminals.js';
 import { framesForHook, writeClaudeShim } from './terminalClaude.js';
 import { createRelayServer } from '../relay/relayServer.js';
@@ -80,7 +80,7 @@ import {
 } from './rooms.js';
 import type { AgentDeps } from './agent.js';
 import { attachRoom, getRuntime, resolveParticipantId, verifyParticipant } from './ws.js';
-import { spawnAgent, stopAgent, fleetSnapshot } from './fleet.js';
+import { spawnAgent, stopAgent, fleetSnapshot, isAgentStopped } from './fleet.js';
 import { securityHeaders } from './hardening.js';
 import { launchCrew } from './crews.js';
 import { hasCycle, startWorkflowRun } from './workflowRunner.js';
@@ -1289,7 +1289,16 @@ export function createServer(
   const wss = new WebSocketServer({ noServer: true });
 
   server.on('upgrade', (request, socket, head) => {
-    const url = new URL(request.url ?? '/', 'http://localhost');
+    // The request target is attacker-controlled bytes, and this handler is not
+    // inside Hono: `new URL('//[')` throws here, and a throw here ends the
+    // process (and every room in it). Refuse what does not parse.
+    let url: URL;
+    try {
+      url = new URL(request.url ?? '/', 'http://localhost');
+    } catch {
+      socket.destroy();
+      return;
+    }
     // --- BEGIN phase-20 relay (WebSocket) ---
     if (relay !== undefined && url.pathname === RELAY_HOST_PATH) {
       relay.handleHostUpgrade(request, socket, head, upgradeClientIp(request));
@@ -1314,6 +1323,12 @@ export function createServer(
       return;
     }
     wss.handleUpgrade(request, socket, head, (ws) => {
+      // FIRST, before anything can return early: `ws` emits 'error' for a
+      // protocol violation from the peer (an unmasked frame, invalid UTF-8),
+      // and an EventEmitter 'error' with no listener is an uncaught exception.
+      // One bad frame from anyone, even before authorization, would end the
+      // process. The library closes the socket itself; there is nothing to do.
+      ws.on('error', () => undefined);
       const roomId = url.searchParams.get('room') ?? '';
       const token = url.searchParams.get('token') ?? '';
       const displayName = (url.searchParams.get('name') ?? 'anonymous').slice(0, 40);
@@ -1407,6 +1422,22 @@ export function createServer(
       if (shareLinks.has(room.id)) sendShareLinks(room, ws);
 
       ws.on('message', (data) => {
+        // One participant's frame must never take the whole server down: a
+        // throw from any handler below becomes an error reply to that socket.
+        // Handlers still validate first; this is the net under them.
+        try {
+          handleFrame(data);
+        } catch (error) {
+          console.error(`[ws] a ${room.id} message handler threw: ${error instanceof Error ? error.message : String(error)}`);
+          try {
+            ws.send(JSON.stringify({ kind: 'error', message: 'The server could not handle that request.' }));
+          } catch {
+            /* the socket is already gone */
+          }
+        }
+      });
+
+      const handleFrame = (data: RawData): void => {
         const frame = parseClientFrame(String(data));
         if (frame === null) {
           ws.send(JSON.stringify({ kind: 'error', message: 'Unrecognized message.' }));
@@ -1427,6 +1458,15 @@ export function createServer(
           if (target === undefined) {
             ws.send(
               JSON.stringify({ kind: 'error', message: 'That agent is not in this room.' }),
+            );
+            return;
+          }
+          // A stopped agent keeps its handle (the roster still shows it), but
+          // it takes no prompts: Claude's input queue is closed, and an OpenAI
+          // or Gemini agent would otherwise quietly start running again.
+          if (isAgentStopped(runtime, frame.agentId ?? PRIMARY_AGENT_ID)) {
+            ws.send(
+              JSON.stringify({ kind: 'error', message: 'That agent was stopped. Start a new one to continue.' }),
             );
             return;
           }
@@ -1782,7 +1822,7 @@ export function createServer(
           return;
         }
         // --- END phase-11 collaborative document frames ---
-      });
+      };
 
       ws.on('close', () => {
         // Every path THIS socket opened, regardless of whether other sockets
