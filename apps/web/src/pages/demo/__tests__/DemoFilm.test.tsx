@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DemoFilm } from '../DemoFilm.js';
-import { CHAPTERS } from '../script.js';
+import { CHAPTERS, DURATION, POSTER } from '../script.js';
+
+const clock = (ms: number): string => {
+  const sec = Math.floor(ms / 1000);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+};
 
 function mockReducedMotion(reduce: boolean): void {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -21,7 +26,7 @@ describe('DemoFilm', () => {
     mockReducedMotion(true);
     render(<DemoFilm />);
     expect(screen.getByRole('button', { name: /play the demo/i })).toBeInTheDocument();
-    expect(screen.getByText('0:20 / 0:52')).toBeInTheDocument();
+    expect(screen.getByText(`${clock(POSTER)} / ${clock(DURATION)}`)).toBeInTheDocument();
   });
 
   it('jumps to a chapter and shows its caption', () => {

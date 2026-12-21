@@ -16,10 +16,18 @@
  * the terminal exists only in desktop-hosted rooms, which is why Priya hosts.
  */
 
-export const DURATION = 52_500;
+/**
+ * The cold open: two lines of type before the room appears. Every beat after
+ * it is written in "story time" and shifted by `at()`, so the story's own
+ * numbers stay readable.
+ */
+export const INTRO = 2_800;
+const at = (ms: number): number => ms + INTRO;
+
+export const DURATION = at(56_900);
 
 /** A frame the film is paused on when motion is reduced: both screens, one waiting card. */
-export const POSTER = 20_200;
+export const POSTER = at(20_200);
 
 export interface Chapter {
   start: number;
@@ -34,32 +42,32 @@ export const CHAPTERS: readonly Chapter[] = [
     caption: 'Priya opens her project in the SynCode desktop app and shares the room link. Marcus opens it on his laptop.',
   },
   {
-    start: 5_000,
+    start: at(5_000),
     title: 'Marcus asks',
     caption: 'Priya is driving, but Marcus can still prompt. His message goes in under his name.',
   },
   {
-    start: 12_500,
+    start: at(12_500),
     title: 'One agent',
     caption: 'One agent answers. Both laptops watch it type the edit as a proposal.',
   },
   {
-    start: 19_700,
+    start: at(19_700),
     title: 'Approval',
     caption: "Nothing is written until someone approves. Marcus approves from his laptop; he doesn't need to be driving.",
   },
   {
-    start: 28_500,
+    start: at(28_500),
     title: 'Shared file',
     caption: "The edit lands in the shared file, and they keep editing it together, each seeing the other's cursor.",
   },
   {
-    start: 37_500,
+    start: at(37_500),
     title: 'Shared terminal',
     caption: "A room hosted from the desktop app shares a terminal. Marcus runs the tests on Priya's machine, and both laptops see the output.",
   },
   {
-    start: 46_000,
+    start: at(46_000),
     title: 'The log',
     caption: "The room's log keeps who asked, who approved and what changed. For the terminal it records who typed, never what.",
   },
@@ -67,38 +75,47 @@ export const CHAPTERS: readonly Chapter[] = [
 
 /** Beat times, in ms. Named so the shot list and the scene read as one script. */
 export const T = {
-  marcusOpens: 1_000,
-  marcusReady: 2_600,
-  typeStart: 6_000,
-  typeEnd: 9_600,
-  send: 10_000,
-  thinkStart: 10_500,
-  replyStart: 11_600,
-  replyEnd: 14_400,
-  toolStart: 14_800,
-  ghostStart: 15_200,
-  ghostEnd: 19_200,
-  ask: 19_700,
-  pointerIn: 21_800,
-  pointerAtApprove: 24_000,
-  press: 24_500,
-  approved: 24_750,
-  land: 25_500,
-  commentStart: 29_400,
-  commentEnd: 31_800,
-  selectStart: 32_600,
-  replace: 33_400,
-  marcusIdle: 35_800,
-  termOpen: 37_800,
-  termTypeStart: 38_500,
-  termTypeEnd: 40_100,
-  termEnter: 40_400,
-  termOutput: 40_800,
-  termDone: 42_200,
-  logStart: 46_500,
-  endCard: 50_100,
-  dip: 51_800,
+  marcusOpens: at(1_000),
+  marcusReady: at(2_600),
+  typeStart: at(6_000),
+  typeEnd: at(9_600),
+  send: at(10_000),
+  thinkStart: at(10_500),
+  replyStart: at(11_600),
+  replyEnd: at(14_400),
+  toolStart: at(14_800),
+  ghostStart: at(15_200),
+  ghostEnd: at(19_200),
+  ask: at(19_700),
+  pointerIn: at(21_800),
+  pointerAtApprove: at(24_000),
+  press: at(24_500),
+  approved: at(24_750),
+  land: at(25_500),
+  commentStart: at(29_400),
+  commentEnd: at(31_800),
+  selectStart: at(32_600),
+  replace: at(33_400),
+  marcusIdle: at(35_800),
+  termOpen: at(37_800),
+  termTypeStart: at(38_500),
+  termTypeEnd: at(40_100),
+  termEnter: at(40_400),
+  termOutput: at(40_800),
+  termDone: at(42_200),
+  logStart: at(46_500),
+  // The outro: the room goes soft behind one line, then the logo.
+  blurStart: at(49_800),
+  lineIn: at(50_100),
+  lineOut: at(51_900),
+  logoIn: at(52_300),
+  letters: at(52_550),
+  tagline: at(53_250),
+  dip: at(56_200),
 } as const;
+
+/** The cold open's own beats, in film time (they happen before `at(0)`). */
+export const OPEN = { line1: 150, line2: 900, out: 1_900, sceneIn: 1_700 } as const;
 
 export const MARCUS_PROMPT = 'fetchInvoice dies on billing 502s. Add a retry?';
 export const AGENT_REPLY =
@@ -224,7 +241,7 @@ export const WINDOWS = {
 } as const;
 
 const WIDE: Camera = { cx: 640, cy: 360, w: 1280 };
-const WIDE_IN: Camera = { cx: 640, cy: 345, w: 1236 };
+const OPENING: Camera = { cx: 640, cy: 300, w: 960 };
 const M_PROMPT: Camera = { cx: 1000, cy: 300, w: 760 };
 const P_WIN: Camera = { cx: 330, cy: 262, w: 740 };
 const P_EDITOR: Camera = { cx: 324, cy: 196, w: 600 };
@@ -234,72 +251,129 @@ const P_TERM: Camera = { cx: 318, cy: 334, w: 640 };
 const M_CARD: Camera = { cx: 1000, cy: 322, w: 560 };
 const P_AFTER: Camera = { cx: 340, cy: 276, w: 700 };
 
-interface Shot {
+export interface Shot {
   at: number;
   to: Camera;
-  /** Ms of eased move into `to`. Absent means a cut. */
-  ease?: number;
-  /** A slow push across the whole shot, ending here. */
-  drift?: Camera;
+  /** Ms of eased move from wherever the camera is into `to`. */
+  ease: number;
 }
 
 /**
- * The edit. Cuts land on the beat that matters (the send, the approval), and
- * the two pushes are the only moves, so the cuts stay legible.
+ * The edit: one continuous camera, no cuts. Every change of subject is a
+ * dolly or a truck that starts on the beat and lands just after it, and
+ * between moves the camera keeps pushing in slowly, so nothing on screen is
+ * ever quite still. One transition style for the whole film reads as one
+ * shot; mixing cuts, pushes and fades read as an edit.
  */
 export const SHOTS: readonly Shot[] = [
-  { at: 0, to: WIDE, drift: WIDE_IN },
-  { at: 5_000, to: M_PROMPT },
-  { at: 10_250, to: WIDE },
-  { at: 12_500, to: P_WIN, ease: 1_400 },
-  { at: T.ghostStart, to: P_EDITOR },
-  { at: 17_600, to: WIDE },
-  { at: 20_600, to: M_CARD, ease: 1_200 },
-  { at: 25_150, to: P_AFTER },
-  { at: 28_500, to: P_EDITOR },
-  { at: 30_900, to: M_EDITOR },
-  { at: 34_300, to: P_EDITOR },
-  { at: 36_200, to: WIDE, ease: 1_200 },
-  { at: 37_500, to: M_TERM },
-  { at: 42_500, to: P_TERM },
-  { at: 44_400, to: WIDE, ease: 1_300 },
+  { at: 0, to: WIDE, ease: INTRO + 400 },
+  { at: at(4_900), to: M_PROMPT, ease: 1_300 },
+  { at: at(10_000), to: WIDE, ease: 950 },
+  { at: at(12_400), to: P_WIN, ease: 1_500 },
+  { at: at(15_000), to: P_EDITOR, ease: 1_000 },
+  { at: at(17_600), to: WIDE, ease: 1_100 },
+  { at: at(20_200), to: M_CARD, ease: 1_400 },
+  { at: at(24_600), to: P_AFTER, ease: 1_400 },
+  { at: at(28_300), to: P_EDITOR, ease: 950 },
+  { at: at(30_500), to: M_EDITOR, ease: 1_400 },
+  { at: at(33_900), to: P_EDITOR, ease: 1_400 },
+  { at: at(36_000), to: WIDE, ease: 1_200 },
+  { at: at(37_400), to: M_TERM, ease: 1_050 },
+  { at: at(42_200), to: P_TERM, ease: 1_400 },
+  { at: at(44_200), to: WIDE, ease: 1_300 },
 ];
+
+/** How much tighter the camera drifts across a held shot. */
+const DRIFT = 0.035;
 
 function lerp(a: number, b: number, p: number): number {
   return a + (b - a) * p;
 }
 
+/** Mix two cameras; zoom in log space, so a dolly's speed reads as even. */
 function mix(a: Camera, b: Camera, p: number): Camera {
-  return { cx: lerp(a.cx, b.cx, p), cy: lerp(a.cy, b.cy, p), w: lerp(a.w, b.w, p) };
+  return {
+    cx: lerp(a.cx, b.cx, p),
+    cy: lerp(a.cy, b.cy, p),
+    w: Math.exp(lerp(Math.log(a.w), Math.log(b.w), p)),
+  };
 }
 
+/**
+ * Smootherstep: starts and stops with zero velocity AND zero acceleration,
+ * and peaks at under twice the average speed. A steeper curve (quintic
+ * in-out peaks at five times) crams a long move into a few frames mid-way,
+ * which reads as a jolt, not a glide.
+ */
 export function easeInOut(p: number): number {
-  return p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+  return p * p * p * (p * (p * 6 - 15) + 10);
 }
 
-/** Where a shot has come to rest, drift included. */
-function restOf(shot: Shot): Camera {
-  return shot.drift ?? shot.to;
+/** A gentler curve for the drift, so it never visibly starts or stops. */
+function smooth(p: number): number {
+  return p * p * (3 - 2 * p);
+}
+
+function shotAt(index: number, t: number): Camera {
+  const shot = SHOTS[index] as Shot;
+  const landed = shot.at + shot.ease;
+  const next = SHOTS[index + 1]?.at ?? DURATION;
+  const drift = smooth(progress(t, landed, next));
+  const rest: Camera = { cx: shot.to.cx, cy: shot.to.cy, w: shot.to.w * (1 - DRIFT * drift) };
+  if (t >= landed) return rest;
+  const from = index === 0 ? OPENING : shotAt(index - 1, shot.at);
+  const p = progress(t, shot.at, landed);
+  const moved = mix(from, shot.to, easeInOut(p));
+  // Crossing from one laptop to the other, the camera cranes up and out
+  // mid-move instead of whipping across at close range: the viewer keeps
+  // their bearings, and the screen moves half as fast.
+  const across = Math.abs(shot.to.cx - from.cx);
+  if (across > 300) {
+    const lift = 1 + Math.min(0.6, across / 1100) * Math.sin(Math.PI * p) ** 2;
+    moved.w = Math.min(STAGE.w, moved.w * lift);
+  }
+  return moved;
 }
 
 /**
  * The camera at `t`. With `reduced` set every move becomes a cut and nothing
- * drifts: a zoom is exactly the motion that preference exists to avoid.
+ * drifts: a dolly is exactly the motion that preference exists to avoid.
  */
 export function cameraAt(t: number, reduced = false): Camera {
   let index = 0;
   for (let i = 0; i < SHOTS.length; i += 1) {
     if ((SHOTS[i]?.at ?? Infinity) <= t) index = i;
   }
-  const shot = SHOTS[index] as Shot;
-  if (reduced) return shot.to;
-  const next = SHOTS[index + 1]?.at ?? DURATION;
-  if (shot.drift) return mix(shot.to, shot.drift, easeInOut(progress(t, shot.at, next)));
-  if (shot.ease && index > 0) {
-    const from = restOf(SHOTS[index - 1] as Shot);
-    return mix(from, shot.to, easeInOut(progress(t, shot.at, shot.at + shot.ease)));
-  }
-  return shot.to;
+  return reduced ? (SHOTS[index] as Shot).to : shotAt(index, t);
+}
+
+/**
+ * A damped spring's position at `t`, settling from 0 to 1 after `start`.
+ * Slightly underdamped, so things arrive with a little give, the way a
+ * finger flick does. Analytic, so it is still a pure function of time.
+ */
+export function spring(t: number, start: number, stiffness = 180, damping = 20): number {
+  if (t <= start) return 0;
+  const tau = (t - start) / 1000;
+  const w0 = Math.sqrt(stiffness);
+  const zeta = damping / (2 * w0);
+  if (zeta >= 1) return 1 - Math.exp(-w0 * tau) * (1 + w0 * tau);
+  const wd = w0 * Math.sqrt(1 - zeta * zeta);
+  return 1 - Math.exp(-zeta * w0 * tau) * (Math.cos(wd * tau) + ((zeta * w0) / wd) * Math.sin(wd * tau));
+}
+
+/**
+ * How fast the picture is moving at `t`, as the eye sees it: screen pixels of
+ * travel per 60 fps frame, with zoom counted as the edge of the frame
+ * sweeping. Drives the motion blur, and the test that the edit never cuts.
+ */
+export function cameraSpeed(t: number, reduced = false): number {
+  const a = cameraAt(t, reduced);
+  const b = cameraAt(t + 16, reduced);
+  const scale = STAGE.w / a.w;
+  const travel = Math.hypot(b.cx - a.cx, b.cy - a.cy) * scale;
+  const zoom = Math.abs(Math.log(b.w / a.w)) * (STAGE.w / 2);
+  return travel + zoom;
 }
 
 /**
@@ -354,7 +428,6 @@ export interface Scene {
   terminalDone: boolean;
   lastTypedBy: string | null;
   logLines: number;
-  endCard: number;
   /** Black over the whole frame: the dip at the loop point. */
   black: number;
 }
@@ -370,6 +443,11 @@ export function chapterAt(t: number): number {
 /** The approve button's centre on the set, where Marcus's pointer is headed. */
 export const APPROVE_TARGET = { x: 1104, y: 364 } as const;
 const POINTER_FROM = { x: 1196, y: 236 } as const;
+const POINTER_BEND = { x: 1190, y: 340 } as const;
+
+function bezier(a: number, b: number, c: number, p: number): number {
+  return (1 - p) * (1 - p) * a + 2 * (1 - p) * p * b + p * p * c;
+}
 
 export function sceneAt(rawT: number): Scene {
   const t = ((rawT % DURATION) + DURATION) % DURATION;
@@ -398,8 +476,9 @@ export function sceneAt(rawT: number): Scene {
     landed: t >= T.land,
     landFlash: t >= T.land ? 1 - progress(t, T.land, T.land + 1_600) : 0,
     pointer: {
-      x: lerp(POINTER_FROM.x, APPROVE_TARGET.x, travel),
-      y: lerp(POINTER_FROM.y, APPROVE_TARGET.y, travel),
+      // A hand does not move a mouse in a straight line: a soft arc.
+      x: bezier(POINTER_FROM.x, POINTER_BEND.x, APPROVE_TARGET.x, travel),
+      y: bezier(POINTER_FROM.y, POINTER_BEND.y, APPROVE_TARGET.y, travel),
       visible: t >= T.pointerIn && t < T.approved + 700,
       pressed: t >= T.press && t < T.approved,
       hover: t >= T.pointerAtApprove - 150 && t < T.approved,
@@ -416,7 +495,6 @@ export function sceneAt(rawT: number): Scene {
     terminalDone: t >= T.termDone,
     lastTypedBy: t >= T.termTypeStart ? 'Marcus' : null,
     logLines: t < T.logStart ? 0 : Math.min(LOG_LINES.length, 1 + Math.floor((t - T.logStart) / 340)),
-    endCard: progress(t, T.endCard, T.endCard + 500),
-    black: Math.max(progress(t, T.dip, DURATION), 1 - progress(t, 0, 450)),
+    black: progress(t, T.dip, DURATION - 150),
   };
 }

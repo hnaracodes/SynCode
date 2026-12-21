@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MousePointer2, Pause, Play } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import {
   CHAPTERS,
   DURATION,
+  INTRO,
   LOG_LINES,
+  OPEN,
   POSTER,
   STAGE,
   T,
   WINDOWS,
   cameraAt,
+  cameraSpeed,
   cameraTransform,
   progress,
   sceneAt,
+  spring,
 } from './script.js';
 import { PEOPLE, RoomWindow, type Viewer } from './RoomWindow.js';
+import { SynCodeBlob } from '../../components/SynCodeBlob.js';
 
 /**
  * The landing film: two laptops in one SynCode room, cut like a product video.
@@ -33,7 +39,7 @@ import { PEOPLE, RoomWindow, type Viewer } from './RoomWindow.js';
  */
 
 /** The still each chapter shows when the film is paused: its most telling frame. */
-const PRESETS = [3_000, 9_000, 17_000, 24_300, 31_400, 41_600, 48_800] as const;
+const PRESETS = [3_000, 9_000, 17_000, 24_300, 31_400, 41_600, 48_800].map((ms) => ms + INTRO);
 const FALLBACK_WIDTH = 1120;
 
 function prefersReducedMotion(): boolean {
@@ -43,6 +49,79 @@ function prefersReducedMotion(): boolean {
 function clock(ms: number): string {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Fade, rise and un-blur together: how every line of type in the film arrives. */
+function arrive(s: number, rise = 14, blur = 6): CSSProperties {
+  const k = Math.max(0, Math.min(1, s));
+  return {
+    opacity: k,
+    transform: `translateY(${((1 - s) * rise).toFixed(2)}px)`,
+    filter: k < 0.999 ? `blur(${((1 - k) * blur).toFixed(2)}px)` : undefined,
+  };
+}
+
+/** The cold open: two lines on the page's own ink, then the room fades up behind. */
+function Opening({ t }: { t: number }): JSX.Element | null {
+  if (t >= OPEN.sceneIn + 900) return null;
+  const ground = 1 - progress(t, OPEN.sceneIn, OPEN.sceneIn + 900);
+  const out = progress(t, OPEN.out, OPEN.out + 500);
+  return (
+    <div className="film-open" style={{ opacity: ground }}>
+      <div style={{ opacity: 1 - out, transform: `scale(${1 + out * 0.04})`, filter: out > 0 ? `blur(${out * 8}px)` : undefined }}>
+        <p style={arrive(spring(t, OPEN.line1), 22, 10)}>Two laptops.</p>
+        <p style={arrive(spring(t, OPEN.line2), 22, 10)}>One room.</p>
+      </div>
+    </div>
+  );
+}
+
+const CLOSING_LINE = 'Neither of them shared a screen.'.split(' ');
+const WORDMARK = 'syncode'.split('');
+
+/** The outro: the room goes soft, one line, then the logo lockup. */
+function Outro({ t }: { t: number }): JSX.Element | null {
+  if (t < T.lineIn - 100) return null;
+  const lineOut = progress(t, T.lineOut, T.lineOut + 450);
+  const logo = spring(t, T.logoIn, 150, 13);
+  return (
+    <div className="film-outro">
+      {lineOut < 1 && (
+        <p
+          className="film-outro-line"
+          style={{ opacity: 1 - lineOut, transform: `translateY(${-lineOut * 14}px)`, filter: lineOut > 0 ? `blur(${lineOut * 6}px)` : undefined }}
+        >
+          {CLOSING_LINE.map((word, i) => (
+            <span key={word} style={arrive(spring(t, T.lineIn + i * 110), 18, 8)}>
+              {word}
+            </span>
+          ))}
+        </p>
+      )}
+      {t >= T.logoIn && (
+        <div className="film-lockup">
+          <div className="film-lockup-row">
+            <span
+              className="film-lockup-blob"
+              style={{ opacity: Math.min(1, logo * 1.6), transform: `scale(${(0.4 + 0.6 * logo).toFixed(3)}) rotate(${((1 - logo) * -14).toFixed(2)}deg)` }}
+            >
+              <SynCodeBlob size={120} emote={t > T.logoIn + 900 && t < T.logoIn + 3_200 ? 'wave' : 'idle'} />
+            </span>
+            <span className="film-lockup-word">
+              {WORDMARK.map((ch, i) => (
+                <span key={i} style={arrive(spring(t, T.letters + i * 55, 200, 18), 26, 4)}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          </div>
+          <p className="film-lockup-tag" style={arrive(spring(t, T.tagline), 10, 4)}>
+            One coding agent, shared live with your team.
+          </p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Plate({ who, x, roles = [] }: { who: Viewer; x: number; roles?: string[] }): JSX.Element {
@@ -133,7 +212,7 @@ export function DemoFilm(): JSX.Element {
     if (!chapter) return;
     // Paused, a chapter shows its most telling frame; playing, it starts just
     // past the cut so the first thing seen is the chapter, not a black frame.
-    setT(playing ? chapter.start + 600 : PRESETS[index] ?? chapter.start);
+    setT(playing ? (index === 0 ? 0 : chapter.start + 300) : PRESETS[index] ?? chapter.start);
   };
 
   const scene = sceneAt(t);
@@ -141,8 +220,22 @@ export function DemoFilm(): JSX.Element {
   const cam = cameraTransform(camera);
   const base = width / STAGE.w;
   const chapter = CHAPTERS[scene.chapter];
-  const captionOpacity = scene.endCard > 0 ? 1 - scene.endCard : progress(t, chapter?.start ?? 0, (chapter?.start ?? 0) + 350);
+  // Captions arrive on a spring and leave just before the next one, so two
+  // never overlap; none during the cold open or the outro.
+  const captionStart = Math.max(chapter?.start ?? 0, INTRO);
+  const captionEnd = Math.min(CHAPTERS[scene.chapter + 1]?.start ?? DURATION, T.blurStart);
+  const captionOut = progress(t, captionEnd - 350, captionEnd);
+  const captionIn = reduced ? 1 : spring(t, captionStart);
+  const captionTextIn = reduced ? 1 : spring(t, captionStart + 130);
   const logIn = progress(t, T.logStart - 300, T.logStart + 250);
+  // Motion blur, in proportion to how fast the camera is moving this frame.
+  const motionBlur = reduced ? 0 : Math.min(1.2, Math.max(0, cameraSpeed(t) - 6) * 0.045);
+  // The outro softens the room behind the closing line and the logo.
+  const soften = progress(t, T.blurStart, T.blurStart + 800);
+  const cameraFilter =
+    motionBlur + soften > 0.02
+      ? `blur(${(motionBlur + soften * 7).toFixed(2)}px) brightness(${(1 - soften * 0.62).toFixed(3)})`
+      : undefined;
   // Name plates belong to the wide shots; in a close-up they would peek out
   // from under the caption.
   const plates = progress(camera.w, 640, 740) * (1 - logIn);
@@ -162,6 +255,7 @@ export function DemoFilm(): JSX.Element {
                 width: STAGE.w,
                 height: STAGE.h,
                 transform: `translate(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px) scale(${cam.scale.toFixed(4)})`,
+                filter: cameraFilter,
               }}
             >
               <div className="film-set">
@@ -186,7 +280,7 @@ export function DemoFilm(): JSX.Element {
                     <p
                       key={line.seq}
                       className="film-log-line"
-                      style={{ opacity: index < scene.logLines ? 1 : 0 }}
+                      style={arrive(spring(t, T.logStart + index * 340), 8, 3)}
                     >
                       <span className="film-log-seq">{line.seq}</span>
                       <span className="film-log-type">{line.type}</span>
@@ -209,17 +303,23 @@ export function DemoFilm(): JSX.Element {
               </div>
             </div>
 
-            <div className="film-endcard" style={{ opacity: scene.endCard }}>
-              <p>Neither of them shared a screen.</p>
-            </div>
+            <Opening t={t} />
+            <Outro t={t} />
             <div className="film-black" style={{ opacity: scene.black }} />
           </div>
         </div>
 
         {chapter && (
-          <div className="film-caption" style={{ opacity: captionOpacity }}>
-            <p className="film-caption-title">{chapter.title}</p>
-            <p className="film-caption-text">{chapter.caption}</p>
+          <div
+            className="film-caption"
+            style={{ opacity: t < INTRO ? 0 : 1 - captionOut, transform: `translateY(${(captionOut * -6).toFixed(2)}px)` }}
+          >
+            <p className="film-caption-title" style={arrive(captionIn, 8, 2)}>
+              {chapter.title}
+            </p>
+            <p className="film-caption-text" style={arrive(captionTextIn, 8, 2)}>
+              {chapter.caption}
+            </p>
           </div>
         )}
       </div>

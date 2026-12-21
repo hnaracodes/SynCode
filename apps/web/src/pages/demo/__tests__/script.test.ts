@@ -11,8 +11,10 @@ import {
   T,
   TERMINAL_COMMAND,
   cameraAt,
+  cameraSpeed,
   cameraTransform,
   sceneAt,
+  spring,
   typed,
 } from '../script.js';
 import { fileLines } from '../RoomWindow.js';
@@ -110,5 +112,24 @@ describe('the film script', () => {
     expect(log).not.toContain(TERMINAL_COMMAND);
     expect(sceneAt(T.termTypeEnd).terminalCommand).toBe(TERMINAL_COMMAND);
     expect(sceneAt(T.termOpen - 1).terminalOpen).toBe(false);
+  });
+
+  it('never cuts: the camera moves less than a few pixels between any two frames', () => {
+    // The edit is one continuous camera. A hard cut would show up as a jump
+    // between consecutive 60 fps frames; none may.
+    let worst = 0;
+    for (let t = 0; t < DURATION - 16; t += 16) worst = Math.max(worst, cameraSpeed(t));
+    // A cut is a jump of hundreds of pixels in one frame. The fastest glide in
+    // the film stays under this; a new move that breaks it is too fast to read.
+    expect(worst).toBeLessThan(45);
+  });
+
+  it('springs settle on 1 with a little give, and never before they start', () => {
+    expect(spring(1_000, 1_000)).toBe(0);
+    let peak = 0;
+    for (let t = 1_000; t < 3_000; t += 8) peak = Math.max(peak, spring(t, 1_000));
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThan(1.15);
+    expect(spring(4_000, 1_000)).toBeCloseTo(1, 3);
   });
 });

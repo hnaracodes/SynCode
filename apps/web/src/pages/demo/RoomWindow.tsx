@@ -25,8 +25,15 @@ import {
   REPLACED_LINE,
   T,
   TERMINAL_OUTPUT,
+  spring,
   type Scene,
 } from './script.js';
+
+/** UI arriving in the room: a short rise on a spring, as the real app animates. */
+function pop(t: number, start: number, rise = 6): CSSProperties {
+  const s = spring(t, start, 260, 24);
+  return { opacity: Math.max(0, Math.min(1, s)), transform: `translateY(${((1 - s) * rise).toFixed(2)}px)` };
+}
 
 export type Viewer = 'priya' | 'marcus';
 
@@ -164,7 +171,10 @@ function Editor({ scene, viewer }: { scene: Scene; viewer: Viewer }): JSX.Elemen
 function Terminal({ scene }: { scene: Scene }): JSX.Element {
   const prompt = <span className="film-term-prompt">payments-api $</span>;
   return (
-    <div className="film-term">
+    <div
+      className="film-term"
+      style={{ height: Math.round(150 * Math.min(1, spring(scene.t, T.termOpen, 220, 26))) }}
+    >
       <div className="film-term-head">
         <span className="film-term-tab">
           <TerminalSquare size={9} aria-hidden="true" />
@@ -203,15 +213,19 @@ function ToolStatus({ scene }: { scene: Scene }): JSX.Element {
 function ApprovalCard({ scene, viewer }: { scene: Scene; viewer: Viewer }): JSX.Element {
   const approved = scene.card === 'approved';
   const pointerOnIt = viewer === 'marcus' && scene.pointer.hover;
+  const s = spring(scene.t, T.ask, 240, 20);
   return (
-    <div className={`film-card ${approved ? 'is-approved' : ''}`}>
+    <div
+      className={`film-card ${approved ? 'is-approved' : ''}`}
+      style={{ opacity: Math.min(1, s), transform: `scale(${(0.94 + 0.06 * s).toFixed(4)})`, transformOrigin: '50% 100%' }}
+    >
       <p className="film-card-title">
         <ShieldAlert size={11} aria-hidden="true" />
         Edit needs approval
       </p>
       <p className="film-card-file">src/invoice.ts</p>
       {approved ? (
-        <p className="film-card-done">
+        <p className="film-card-done" style={pop(scene.t, T.approved)}>
           <Check size={11} aria-hidden="true" />
           Approved by Marcus
         </p>
@@ -248,9 +262,13 @@ function Chat({ scene, viewer }: { scene: Scene; viewer: Viewer }): JSX.Element 
         <span className="film-muted">agent</span>
       </div>
       <div className="film-messages">
-        {scene.marcusPresent && <p className="film-system">Marcus joined</p>}
+        {scene.marcusPresent && (
+          <p className="film-system" style={pop(scene.t, T.marcusReady)}>
+            Marcus joined
+          </p>
+        )}
         {scene.promptSent && (
-          <div className="film-msg">
+          <div className="film-msg" style={pop(scene.t, T.send, 10)}>
             <Avatar who="marcus" size={13} />
             <p>
               <span className="film-msg-name">Marcus</span>
@@ -265,7 +283,7 @@ function Chat({ scene, viewer }: { scene: Scene; viewer: Viewer }): JSX.Element 
           </p>
         )}
         {scene.agentReply && (
-          <div className="film-agent">
+          <div className="film-agent" style={pop(scene.t, T.replyStart, 8)}>
             <p className="film-agent-name">
               <Bot size={10} aria-hidden="true" />
               agent
@@ -274,7 +292,7 @@ function Chat({ scene, viewer }: { scene: Scene; viewer: Viewer }): JSX.Element 
           </div>
         )}
         {scene.toolShown && (
-          <p className="film-tool">
+          <p className="film-tool" style={pop(scene.t, T.toolStart)}>
             <Pencil size={9} aria-hidden="true" />
             Edit src/invoice.ts
             <ToolStatus scene={scene} />
