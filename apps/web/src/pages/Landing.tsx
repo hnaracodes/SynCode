@@ -10,7 +10,7 @@ import { SynCodeWanderer } from '../components/SynCodeBlob.js';
 
 export function Landing(): JSX.Element {
   return (
-    <div className="min-h-screen bg-bg text-fg">
+    <div className="landing min-h-screen bg-bg text-fg">
       {/* An overlay with pointer-events:none, so the mascot can never take a
           click meant for a link. */}
       <SynCodeWanderer />

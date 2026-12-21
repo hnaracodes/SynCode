@@ -9,7 +9,7 @@ import { DemoFilm } from '../demo/DemoFilm.js';
  */
 export function Hero(): JSX.Element {
   return (
-    <section aria-labelledby="hero-heading" className="px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-20">
+    <section aria-labelledby="hero-heading" className="overflow-x-clip px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-20">
       <div className="mx-auto max-w-[1200px]">
         <div className="grid gap-7 lg:grid-cols-12 lg:items-end lg:gap-12">
           <h1

@@ -347,6 +347,72 @@
 }
 /* --- END landing film --- */
 
+/* --- BEGIN landing palette --- */
+/*
+  The landing page has its own palette, scoped to `.landing`, so the room
+  keeps Dark+. The editor's flat greys read as an unstyled page at website
+  scale; this is a deep blue ink with crisper type, so the film (which keeps
+  the real product's colours, reset below) sits on the page like a screen.
+  Same channel-triplet format as the base tokens, so every Tailwind utility
+  and opacity modifier on the page picks it up unchanged.
+*/
+@layer base {
+  .landing {
+    --bg: 10 14 27;  /* #0A0E1B */
+    --surface: 17 23 41;  /* #111729 */
+    --surface-2: 25 33 56;  /* #192138 */
+    --muted: 21 28 48;  /* #151C30 */
+    --border: 35 45 72;  /* #232D48 */
+    --border-strong: 101 116 154;  /* #65749A: 4:1 on --bg, for controls */
+    --fg: 237 241 249;  /* #EDF1F9 */
+    --fg-muted: 158 170 196;  /* #9EAAC4: 8:1 on --bg */
+    --accent: 59 108 245;  /* #3B6CF5: white on it is 4.7:1 */
+    --accent-hover: 84 129 255;  /* #5481FF */
+    --accent-fg: 132 168 255;  /* #84A8FF: accent-coloured text, 8:1 on --bg */
+    --on-accent: 255 255 255;
+    --info: 132 168 255;
+  }
+
+  /* Inside the laptops it is the product again: Dark+, exactly as the app.
+     The set around them stays page ink, so the laptops sit on the page. */
+  .landing .film-window,
+  .landing .film-log {
+    --bg: 30 30 30;
+    --surface: 37 37 38;
+    --surface-2: 42 45 46;
+    --muted: 45 45 45;
+    --border: 60 60 60;
+    --border-strong: 110 110 110;
+    --fg: 204 204 204;
+    --fg-muted: 157 157 157;
+    --accent: 0 120 212;
+    --accent-hover: 17 119 187;
+    --accent-fg: 55 148 255;
+    --on-accent: 255 255 255;
+    --info: 55 148 255;
+  }
+
+  /* Light behind the film, in the two people's colours: Priya's purple on
+     her side, Marcus's teal on his. Soft enough to read as the room's glow. */
+  .landing .film-screen::before {
+    content: '';
+    position: absolute;
+    inset: -12% -6% -18%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 45% 55% at 18% 45%, hsl(288 52% 66% / 0.16), transparent 70%),
+      radial-gradient(ellipse 45% 55% at 82% 45%, hsl(168 58% 50% / 0.14), transparent 70%);
+    filter: blur(12px);
+  }
+  .landing .film-screen { isolation: isolate; }
+  .landing .film-frame {
+    border-color: rgb(var(--fg) / 0.12);
+    box-shadow: 0 40px 120px -40px rgb(0 0 0 / 0.9);
+  }
+}
+/* --- END landing palette --- */
+
 /* --- BEGIN nexus character --- */
 @layer utilities {
   /*
