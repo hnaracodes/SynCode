@@ -238,12 +238,18 @@ export function SynCodeWanderer(): JSX.Element | null {
     // He steps aside for anything marked data-mascot-avoid (the landing film):
     // two things moving at once means the viewer watches neither.
     const avoid = document.querySelectorAll('[data-mascot-avoid]');
+    const inView = new Set<Element>();
     const shy =
       typeof IntersectionObserver !== 'undefined' && avoid.length > 0
         ? new IntersectionObserver(
             (entries) => {
-              const covering = entries.some((entry) => entry.isIntersecting);
-              host.style.opacity = covering ? '0' : '1';
+              // Entries report only what changed, so keep the set of avoided
+              // things currently on screen and hide while it is non-empty.
+              for (const entry of entries) {
+                if (entry.isIntersecting) inView.add(entry.target);
+                else inView.delete(entry.target);
+              }
+              host.style.opacity = inView.size > 0 ? '0' : '1';
             },
             { threshold: 0.2 },
           )

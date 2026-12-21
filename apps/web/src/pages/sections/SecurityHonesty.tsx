@@ -1,51 +1,50 @@
-import { Section } from '../components/Section.js';
+import { KeyRound, ScrollText, ShieldCheck, TriangleAlert } from 'lucide-react';
 
-const FACTS = [
-  {
-    title: 'The room is the boundary',
-    body: "Whatever the agent can do in a room, every participant can ask it to do and approve. Invite the people you'd pair with.",
-  },
-  {
-    title: 'Your key stays on the server',
-    body: "The Console key you paste never reaches a browser or a URL, and it's scrubbed from the event log before anything is written.",
-  },
-  {
-    title: 'Every decision is on the record',
-    body: 'Prompts, approvals, denials and interrupts go into a log that is never edited, so you can always see who signed off on what.',
-  },
-] as const;
+const CHECKS = [
+  { icon: KeyRound, text: 'Your API key never leaves the server.' },
+  { icon: ShieldCheck, text: "The agent's file tools can't open .env files, keys, or anything outside the project." },
+  { icon: ScrollText, text: 'Every prompt and approval goes in a log that is never edited.' },
+];
 
+/** The trust model in one band: the boundary, three facts, and the one caveat. */
 export function SecurityHonesty(): JSX.Element {
   return (
-    <Section
-      id="trust"
-      headingId="security-honesty-heading"
-      title="A shared room is a shared security boundary."
-      intro="SynCode is built for people who already trust each other with the repository."
-    >
-      <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
-        {FACTS.map((fact) => (
-          <div key={fact.title}>
-            <h3 className="text-lg font-semibold leading-snug text-fg">{fact.title}</h3>
-            <p className="mt-3 text-base leading-relaxed text-fg-muted">{fact.body}</p>
-          </div>
-        ))}
+    <section id="trust" aria-labelledby="security-honesty-heading" className="scroll-mt-16 px-4 pb-20 sm:px-6 sm:pb-28">
+      <div className="trust-band mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <h2
+            id="security-honesty-heading"
+            className="text-[2rem] font-semibold leading-[1.1] tracking-[-0.025em] text-fg sm:text-[2.5rem]"
+          >
+            A shared room is a shared security boundary.
+          </h2>
+          <p className="mt-4 max-w-[44ch] text-lg leading-relaxed text-fg-muted">
+            Invite the people you&rsquo;d pair with. Everyone in a room can ask the agent to do what the
+            room can do.
+          </p>
+          <a
+            href="/security"
+            className="mt-7 inline-flex min-h-11 items-center rounded-md border border-border-strong px-5 py-2.5 text-base font-medium text-fg transition-colors duration-150 hover:bg-surface-2"
+          >
+            Read the security model
+          </a>
+        </div>
+        <ul className="flex flex-col gap-3">
+          {CHECKS.map(({ icon: Icon, text }) => (
+            <li key={text} className="trust-check">
+              <Icon size={18} aria-hidden="true" className="shrink-0 text-accent-fg" />
+              <span>{text}</span>
+            </li>
+          ))}
+          <li className="trust-check is-warn">
+            <TriangleAlert size={18} aria-hidden="true" className="shrink-0 text-warn" />
+            <span>
+              <strong className="font-semibold text-fg">SynCode has no isolation between rooms.</strong>{' '}
+              Run your own instance for work you wouldn&rsquo;t share.
+            </span>
+          </li>
+        </ul>
       </div>
-
-      <div className="mt-12 border-l-2 border-warn pl-5">
-        <p className="text-lg font-semibold text-fg">SynCode has no isolation between rooms.</p>
-        <p className="mt-2 max-w-prose text-base leading-relaxed text-fg-muted">
-          All rooms on a server share one process and one filesystem, so room A can in principle
-          reach room B&rsquo;s working directory. Run your own instance for work you wouldn&rsquo;t
-          share.
-        </p>
-        <a
-          href="/security"
-          className="mt-5 inline-flex min-h-11 items-center rounded-md border border-border-strong px-5 py-2.5 text-base font-medium text-fg transition-colors duration-150 hover:bg-surface"
-        >
-          Read the security model
-        </a>
-      </div>
-    </Section>
+    </section>
   );
 }

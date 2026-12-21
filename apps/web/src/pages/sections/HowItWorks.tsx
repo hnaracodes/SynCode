@@ -1,44 +1,36 @@
-import { Section } from '../components/Section.js';
+import { KeyRound, Link2, Users } from 'lucide-react';
 
-/** A real sequence, so it is numbered: you do these in this order. */
+/** Three steps, one line each: the whole setup, at a glance. */
 const STEPS = [
-  {
-    title: 'Paste an Anthropic Console API key',
-    body: 'Use a Console key (sk-ant-…). It stays on the server for as long as the room exists.',
-  },
-  {
-    title: 'Share the room link',
-    body: 'The link is the credential. Anyone who opens it joins as a full participant.',
-  },
-  {
-    title: 'Everyone can prompt',
-    body: 'The server puts every prompt in order and records who sent it. None are dropped.',
-  },
-  {
-    title: 'The room approves risky actions',
-    body: 'Before the agent runs a risky tool call, it waits for someone in the room to approve or deny it.',
-  },
+  { icon: KeyRound, title: 'Open a room', line: 'Paste an Anthropic Console key. It stays on the server.' },
+  { icon: Link2, title: 'Share the link', line: 'The link is the invite. Anyone who opens it joins.' },
+  { icon: Users, title: 'Build together', line: 'Prompt, edit and approve, all in the same room.' },
 ];
 
 export function HowItWorks(): JSX.Element {
   return (
-    <Section id="how" headingId="how-heading" title="How a room works">
-      <ol className="grid gap-x-10 gap-y-10 sm:grid-cols-2">
-        {STEPS.map(({ title, body }, index) => (
-          <li key={title} className="flex gap-5">
-            <span
-              aria-hidden="true"
-              className="w-8 shrink-0 text-[2rem] font-light leading-none tabular-nums text-fg-muted"
-            >
-              {index + 1}
-            </span>
-            <div>
-              <h3 className="text-lg font-semibold leading-snug text-fg">{title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-fg-muted">{body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Section>
+    <section id="how" aria-labelledby="how-heading" className="scroll-mt-16 px-4 pb-20 sm:px-6 sm:pb-28">
+      <div className="mx-auto max-w-[1200px]">
+        <h2 id="how-heading" className="text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.03em] text-fg sm:text-5xl">
+          Set up in a minute.
+        </h2>
+        <ol className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
+          {STEPS.map(({ icon: Icon, title, line }, index) => (
+            <li key={title} className="relative">
+              <div className="flex items-center gap-3">
+                <span className="step-badge">
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <span aria-hidden="true" className="text-sm font-medium tabular-nums text-fg-muted">
+                  Step {index + 1}
+                </span>
+              </div>
+              <h3 className="mt-5 text-xl font-semibold text-fg">{title}</h3>
+              <p className="mt-1.5 text-base leading-relaxed text-fg-muted">{line}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
