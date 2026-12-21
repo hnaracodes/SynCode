@@ -235,12 +235,28 @@ export function SynCodeWanderer(): JSX.Element | null {
 
     raf = requestAnimationFrame(frame);
 
+    // He steps aside for anything marked data-mascot-avoid (the landing film):
+    // two things moving at once means the viewer watches neither.
+    const avoid = document.querySelectorAll('[data-mascot-avoid]');
+    const shy =
+      typeof IntersectionObserver !== 'undefined' && avoid.length > 0
+        ? new IntersectionObserver(
+            (entries) => {
+              const covering = entries.some((entry) => entry.isIntersecting);
+              host.style.opacity = covering ? '0' : '1';
+            },
+            { threshold: 0.2 },
+          )
+        : null;
+    avoid.forEach((el) => shy?.observe(el));
+
     const onResize = (): void => {
       pos = { x: Math.min(pos.x, w() - 80), y: Math.min(pos.y, h() - 80) };
     };
     globalThis.addEventListener('resize', onResize);
     return () => {
       cancelAnimationFrame(raf);
+      shy?.disconnect();
       globalThis.removeEventListener('resize', onResize);
     };
   }, [reduced]);
@@ -252,7 +268,11 @@ export function SynCodeWanderer(): JSX.Element | null {
       ref={hostRef}
       aria-hidden="true"
       className="pointer-events-none fixed left-0 top-0 z-40"
-      style={{ filter: 'drop-shadow(0 10px 20px rgb(90 169 255 / 0.35))', willChange: 'transform' }}
+      style={{
+        filter: 'drop-shadow(0 10px 20px rgb(90 169 255 / 0.35))',
+        willChange: 'transform',
+        transition: 'opacity 300ms ease-out',
+      }}
     >
       <SynCodeBlob size={54} emote={emote} />
     </div>

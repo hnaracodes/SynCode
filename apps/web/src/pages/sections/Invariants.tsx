@@ -1,55 +1,46 @@
-const INVARIANTS = [
+import { Section } from '../components/Section.js';
+
+const RULES = [
   {
-    id: 'I1',
-    plain: 'One room, one agent, one context window.',
-    formal: 'A room owns exactly one live query() instance. Joining never forks or re-instantiates the agent.',
+    rule: 'Each agent is one process with one context window.',
+    detail: (
+      <>
+        Every agent has exactly one live <code className="font-mono text-[0.9em] text-fg">query()</code>.
+        Joining a room never forks, copies or restarts an agent.
+      </>
+    ),
   },
   {
-    id: 'I2′',
-    plain: 'Every prompt is admitted, ordered, attributed and turn-batched by the server.',
-    formal: 'A client cannot forge attribution, cannot forge driver status, and cannot jump the batch. When instructions conflict, the driver\'s take precedence — enforced at the server, not the UI.',
+    rule: 'The server orders and attributes every prompt.',
+    detail:
+      "A client can't forge who sent a prompt, claim to be the driver, or jump the queue. When instructions conflict, the driver's win. The server enforces this, not the interface.",
   },
   {
-    id: 'I3',
-    plain: 'The event log is append-only and authoritative.',
-    formal: 'No logged event is ever mutated or deleted. Every view of room state — live, rejoined, or replayed — is reconstructible from the log alone.',
+    rule: 'The event log is append-only.',
+    detail:
+      'No logged event is ever changed or deleted. Every view of the room, whether live, rejoined or replayed, is rebuilt from the log alone.',
   },
   {
-    id: 'I4',
-    plain: 'API keys never reach the client, never hit the log, never enter a URL.',
-    formal: 'The creator\'s key lives server-side on the room object and is used only to construct the SDK client.',
+    rule: 'API keys never reach a browser, the log or a URL.',
+    detail: 'The key stays on the server, attached to the room, and is only used to create the SDK client.',
   },
 ];
 
 export function Invariants(): JSX.Element {
   return (
-    <section aria-labelledby="invariants-heading" className="px-4 py-16 sm:px-6 sm:py-24">
-      <div className="mx-auto max-w-6xl">
-        <h2 id="invariants-heading" className="text-2xl font-semibold text-fg sm:text-3xl">
-          Four invariants, not four opinions
-        </h2>
-        <p className="mt-4 max-w-prose text-base leading-relaxed text-fg-muted">
-          These are correctness properties, not defaults you can turn off. Violating one produces
-          a system that silently corrupts itself.
-        </p>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2">
-          {INVARIANTS.map((inv) => (
-            <div
-              key={inv.id}
-              className="card-lift rounded-lg border border-border bg-surface p-6 hover:border-accent/40"
-            >
-              <h3 className="flex items-baseline gap-2 text-lg font-semibold text-fg">
-                <span className="font-mono text-sm text-accent-fg">{inv.id}</span>
-                {inv.plain}
-              </h3>
-              <p className="mt-3 rounded-md bg-bg p-3 font-mono text-xs leading-relaxed text-fg-muted">
-                <span className="text-fg-muted/60">{'// '}</span>
-                {inv.formal}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+    <Section
+      headingId="invariants-heading"
+      title="Four rules the server enforces"
+      intro="None of them can be switched off. If one broke, the room's record would stop matching what happened."
+    >
+      <dl className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
+        {RULES.map(({ rule, detail }) => (
+          <div key={rule}>
+            <dt className="text-lg font-semibold leading-snug text-fg">{rule}</dt>
+            <dd className="mt-2 text-base leading-relaxed text-fg-muted">{detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
   );
 }

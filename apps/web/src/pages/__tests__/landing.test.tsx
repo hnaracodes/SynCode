@@ -61,11 +61,24 @@ describe('Landing', () => {
     expect(text).not.toMatch(/\d+(\.\d+)?%/);
   });
 
-  it('marks the room mockup as static, non-interactive and captioned', () => {
-    const { container } = render(<Landing />);
-    const mock = container.querySelector('[aria-hidden="true"]');
-    expect(mock).not.toBeNull();
-    expect(screen.getByText(/mockup/i)).toBeInTheDocument();
+  /**
+   * The film is drawn, not recorded, and must say so: a visitor who takes a
+   * scripted illustration for a recording of real use has been misled.
+   */
+  it('labels the demo film as a scripted illustration, not a recording', () => {
+    render(<Landing />);
+    const film = screen.getByRole('figure', { name: /demo/i });
+    expect(within(film).getByText(/scripted illustration/i)).toBeInTheDocument();
+    expect(within(film).getByText(/not a recording/i)).toBeInTheDocument();
+    // The picture itself is decoration for assistive tech; the chapters and
+    // the transcript carry the story.
+    expect(film.querySelector('.film-scaler')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('puts the demo film in the hero, above everything else', () => {
+    render(<Landing />);
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section') as HTMLElement;
+    expect(within(hero).getByRole('figure', { name: /demo/i })).toBeInTheDocument();
   });
 
   it('presents as a shipped product, not a preview', () => {

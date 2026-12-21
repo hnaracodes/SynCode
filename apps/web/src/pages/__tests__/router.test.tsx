@@ -74,7 +74,7 @@ describe('the router actually dispatches each route', () => {
     render(<Router />);
 
     expect(await screen.findByRole('heading', { name: /download syncode/i })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: /one agent, one context window/i })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /one coding agent, shared live/i })).toBeNull();
   });
 
   it('renders the usage page at /usage rather than falling through to the landing page', async () => {
@@ -85,7 +85,7 @@ describe('the router actually dispatches each route', () => {
     render(<Router />);
 
     expect(await screen.findByRole('heading', { name: /using syncode/i })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: /one agent, one context window/i })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /one coding agent, shared live/i })).toBeNull();
   });
 });
 

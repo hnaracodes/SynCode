@@ -49,7 +49,7 @@ export function SiteFooter(): JSX.Element {
               syncode
             </a>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-fg-muted">
-              One agent, one context window, everyone in the room. Take turns driving, and approve
+              One coding agent, shared live with your team. Take turns driving, and approve
               what the agent does before it does it.
             </p>
             <a

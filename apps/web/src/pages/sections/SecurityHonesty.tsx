@@ -1,77 +1,51 @@
-import { KeyRound, ShieldCheck, Users } from 'lucide-react';
-import { useReveal } from '../../hooks/useReveal.js';
+import { Section } from '../components/Section.js';
 
 const FACTS = [
   {
-    icon: Users,
     title: 'The room is the boundary',
-    body: 'Whatever the room can do, every participant can do — read .env, use your git credentials, run commands. Invite the people you would pair with.',
+    body: "Whatever the agent can do in a room, every participant can ask it to do and approve. Invite the people you'd pair with.",
   },
   {
-    icon: KeyRound,
-    title: 'Your key stays server-side',
-    body: 'The Console key you paste never reaches a client, never enters a URL, and is scrubbed from the event log at the write boundary.',
+    title: 'Your key stays on the server',
+    body: "The Console key you paste never reaches a browser or a URL, and it's scrubbed from the event log before anything is written.",
   },
   {
-    icon: ShieldCheck,
     title: 'Every decision is on the record',
-    body: 'Approvals, denials, prompts and interrupts are appended to a log that is never mutated — so who signed off on what is always answerable.',
+    body: 'Prompts, approvals, denials and interrupts go into a log that is never edited, so you can always see who signed off on what.',
   },
 ] as const;
 
 export function SecurityHonesty(): JSX.Element {
-  const gridRef = useReveal<HTMLDivElement>({ stagger: true });
-
   return (
-    <section
+    <Section
       id="trust"
-      aria-labelledby="security-honesty-heading"
-      className="relative isolate overflow-hidden border-y border-border bg-surface/60 px-4 py-20 sm:px-6 sm:py-28"
+      headingId="security-honesty-heading"
+      title="A shared room is a shared security boundary."
+      intro="SynCode is built for people who already trust each other with the repository."
     >
-      <div className="mx-auto max-w-6xl">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-accent-fg">Trust model</p>
-          <h2
-            id="security-honesty-heading"
-            className="mt-3 text-3xl font-bold tracking-[-0.02em] text-fg sm:text-4xl"
-          >
-            A shared room is a shared security boundary.
-          </h2>
-          <p className="mt-5 text-lg leading-relaxed text-fg-muted">
-            SynCode is designed for people who already trust each other with the repository. That
-            assumption is deliberate, and stating it plainly is part of the product.
-          </p>
-        </div>
-
-        <div ref={gridRef} className="mt-14 grid gap-6 md:grid-cols-3">
-          {FACTS.map((fact) => (
-            <div
-              key={fact.title}
-              className="card-lift rounded-lg border border-border bg-bg/60 p-6"
-            >
-              <fact.icon size={22} className="text-accent-fg" aria-hidden="true" />
-              <h3 className="mt-4 text-lg font-semibold text-fg">{fact.title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-fg-muted">{fact.body}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-12 flex flex-col gap-6 rounded-lg border border-warn/40 bg-warn/5 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-lg font-semibold text-fg">SynCode has no isolation between rooms.</p>
-            <p className="mt-2 max-w-2xl text-base leading-relaxed text-fg-muted">
-              One host process, one filesystem — room A can in principle reach room B&apos;s working
-              directory. Run your own instance for work you would not share.
-            </p>
+      <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
+        {FACTS.map((fact) => (
+          <div key={fact.title}>
+            <h3 className="text-lg font-semibold leading-snug text-fg">{fact.title}</h3>
+            <p className="mt-3 text-base leading-relaxed text-fg-muted">{fact.body}</p>
           </div>
-          <a
-            href="/security"
-            className="inline-flex min-h-[44px] shrink-0 items-center rounded-md border border-border bg-bg px-6 py-3 text-base font-medium text-fg transition-colors duration-150 hover:border-accent/50 hover:bg-surface-2"
-          >
-            Read the security model
-          </a>
-        </div>
+        ))}
       </div>
-    </section>
+
+      <div className="mt-12 border-l-2 border-warn pl-5">
+        <p className="text-lg font-semibold text-fg">SynCode has no isolation between rooms.</p>
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-fg-muted">
+          All rooms on a server share one process and one filesystem, so room A can in principle
+          reach room B&rsquo;s working directory. Run your own instance for work you wouldn&rsquo;t
+          share.
+        </p>
+        <a
+          href="/security"
+          className="mt-5 inline-flex min-h-11 items-center rounded-md border border-border-strong px-5 py-2.5 text-base font-medium text-fg transition-colors duration-150 hover:bg-surface"
+        >
+          Read the security model
+        </a>
+      </div>
+    </Section>
   );
 }

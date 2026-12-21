@@ -1,49 +1,48 @@
 import { CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
+import { Section } from '../components/Section.js';
 
 export function Governance(): JSX.Element {
   return (
-    <section
-      id="governance"
-      aria-labelledby="governance-heading"
-      className="px-4 py-16 sm:px-6 sm:py-24"
-    >
-      <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
-        <div>
-          <h2 id="governance-heading" className="text-2xl font-semibold text-fg sm:text-3xl">
-            Collaboration is the mechanism; governance is the product.
-          </h2>
-          <p className="mt-6 max-w-prose text-lg leading-relaxed text-fg-muted">
-            Before a risky tool call runs, it is shown to the whole room, not just the person
-            driving. Any participant can decide. The first response wins. A request nobody answers
-            within 120 seconds is denied by default.
+    <Section id="governance" headingId="governance-heading" title="The room decides what the agent may do">
+      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="max-w-prose space-y-4 text-base leading-relaxed text-fg-muted">
+          <p className="text-lg text-fg">
+            Before a risky tool call runs, everyone in the room sees it, not only the person
+            driving. Anyone can approve or deny it, and the first answer counts. A request nobody
+            answers within 120 seconds is denied.
           </p>
-          <p className="mt-4 max-w-prose text-base leading-relaxed text-fg-muted">
-            Deciding is deliberately not gated on who holds the driver token — approval is a room
-            decision, driving is a turn.
+          <p>
+            Approving isn&rsquo;t tied to the driver token. Driving is a turn at the keyboard;
+            approval belongs to the whole room.
+          </p>
+          <p>
+            When the room trusts the task, anyone can switch on auto mode. The agent&rsquo;s
+            requests are then approved without a vote, and the log records who switched it on.
           </p>
         </div>
 
+        {/* The approval card as the room shows it. Illustration only. */}
         <div
           aria-hidden="true"
-          className="mx-auto w-full max-w-md overflow-hidden rounded-lg border border-warn/60 bg-surface"
+          className="w-full max-w-md overflow-hidden rounded-lg border border-warn/60 bg-surface"
         >
           <div className="flex items-center justify-between border-b border-warn/30 bg-warn/10 px-4 py-2.5">
             <span className="flex items-center gap-2 text-sm font-semibold text-warn">
               <ShieldAlert size={16} />
               Bash
             </span>
-            <span className="font-mono text-xs text-fg-muted">47s to decide</span>
+            <span className="text-xs tabular-nums text-fg-muted">47s to decide</span>
           </div>
           <div className="p-4">
-            <pre className="mb-4 overflow-x-auto rounded-md bg-bg p-3 font-mono text-xs text-fg-muted">
+            <pre className="mb-4 overflow-x-auto rounded-md bg-bg p-3 font-mono text-xs text-fg">
               rm -rf build/ &amp;&amp; npm run build
             </pre>
             <div className="flex flex-wrap gap-3">
-              <span className="flex items-center gap-1 rounded-md bg-accent-dim px-3 py-2 text-sm font-medium text-fg">
-                <CheckCircle2 size={16} className="text-accent-fg" />
+              <span className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent">
+                <CheckCircle2 size={16} />
                 Approve
               </span>
-              <span className="flex items-center gap-1 rounded-md bg-surface-2 px-3 py-2 text-sm font-medium text-fg">
+              <span className="flex items-center gap-1.5 rounded-md border border-border-strong px-3 py-2 text-sm font-medium text-fg">
                 <XCircle size={16} />
                 Deny
               </span>
@@ -52,6 +51,6 @@ export function Governance(): JSX.Element {
           </div>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

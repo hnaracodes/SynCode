@@ -120,231 +120,232 @@
 }
 /* --- END phase-5b keyframes --- */
 
-/* --- BEGIN phase-5c marketing motion --- */
-@layer utilities {
-  /*
-    Scroll reveal. Markup ships VISIBLE — `useReveal` adds `.reveal` itself on
-    mount, so a crawler or a JS failure sees content, never a blank page. The
-    hook opts out entirely under prefers-reduced-motion, which is why this rule
-    does not rely on the global reduced-motion override to undo it.
-    Values from the design DB's Standard scroll-reveal preset: 24px, ~500ms,
-    power2.out (expressed here as the equivalent cubic-bezier).
-  */
-  .reveal {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0);
-    transition:
-      opacity 500ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
-  }
-  .reveal.is-visible {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-
-  /* Hairline grid behind the hero — reads as an editor's ground, not weather.
-     Static: a dev tool's chrome doesn't drift. */
-  .code-grid {
-    background-image:
-      linear-gradient(rgb(var(--border) / 0.5) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(var(--border) / 0.5) 1px, transparent 1px);
-    background-size: 40px 40px;
-    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
-  }
-
-  /* Primary CTA hover — a flat fill shift and a 1px lift, no soft glow. */
-  .glow-accent { transition: background-color 150ms ease-out, transform 150ms ease-out; }
-  .glow-accent:hover { background-color: rgb(var(--accent-hover)); transform: translateY(-1px); }
-
-  /* Card hover — border intensifies, nothing lifts or casts a shadow. */
-  .card-lift { transition: border-color 150ms ease-out, background-color 150ms ease-out; }
-  .card-lift:hover { background-color: rgb(var(--surface-2) / 0.6); }
-
-  /* Hero entrance. One keyframe, staggered by a per-element --d, rather than
-     five bespoke animations. Ships with `both` so nothing flashes at full
-     opacity before its delay elapses. */
-  @keyframes hero-rise {
-    from { opacity: 0; transform: translateY(18px); }
-    to   { opacity: 1; transform: none; }
-  }
-  .hero-rise { animation: hero-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both; }
-}
-/* --- END phase-5c marketing motion --- */
-
-/* --- BEGIN nexus cinematic intro --- */
-@layer utilities {
-  /*
-    The opening film. Black stage, white line art, one green check, then the
-    camera punches through into the page.
-
-    Everything here is decorative: the landing page renders underneath at full
-    fidelity and this sits on top of it. The component refuses to mount at all
-    under prefers-reduced-motion, which is why these rules do not bother with a
-    reduced-motion variant — there is nothing to reduce.
-  */
-  .intro-root {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    display: grid;
-    place-items: center;
-    background: #000;
-    overflow: hidden;
-    animation: intro-out 700ms cubic-bezier(0.7, 0, 0.84, 0) 5.9s forwards;
-  }
-  @keyframes intro-out {
-    to { opacity: 0; visibility: hidden; }
-  }
-
-  .intro-stage {
+/* --- BEGIN landing film --- */
+/*
+  The landing film (pages/demo). Every size inside .film-scaler is in the
+  stage's own 1280x720 units: the player scales the whole set to fit, so these
+  are set dimensions, not screen pixels. The caption and controls sit outside
+  the set and use ordinary rem sizes, so they stay readable on a phone.
+*/
+@layer components {
+  .film { margin: 0; }
+  .film-screen { position: relative; }
+  .film-frame {
     position: relative;
-    width: min(92vw, 1100px);
-    transform-origin: 50% 28%;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--bg));
   }
-  /* The punch-through. Origin sits between the two hands, so the camera flies
-     through the high-five rather than through the middle of nothing. */
-  .intro-root.is-portal .intro-stage {
-    animation: intro-punch 1200ms cubic-bezier(0.66, 0, 0.34, 1) forwards;
-  }
-  @keyframes intro-punch {
-    0%   { transform: scale(1); filter: blur(0); }
-    55%  { transform: scale(4.2); filter: blur(1px); }
-    100% { transform: scale(26); filter: blur(7px); opacity: 0; }
-  }
-
-  .intro-svg { width: 100%; height: auto; display: block; }
-
-  /* Line-drawing. Each stroke carries its own --len so the dash cycle matches
-     its real length; a single shared value makes short strokes finish early and
-     long ones never finish at all. */
-  .intro-stroke {
-    fill: none;
-    stroke: #fff;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: var(--len, 200);
-    stroke-dashoffset: var(--len, 200);
-    animation: intro-draw 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--figure-delay, 0ms) forwards;
-  }
-  .intro-figure .intro-stroke { animation-delay: var(--figure-delay, 0ms); }
-  @keyframes intro-draw { to { stroke-dashoffset: 0; } }
-
-  /* The arm swing. The transform is on a group, so the hand rides with it. */
-  .intro-arm { transition: all 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-
-  .intro-screen { transition: opacity 400ms ease-out; }
-  .intro-screen.is-off { opacity: 0; }
-  .intro-screen.is-on { opacity: 1; }
-  .intro-screen-fill { fill: rgb(255 255 255 / 0.06); }
-
-  /* Agent output scrolling on both screens at once. */
-  .intro-line {
-    stroke: rgb(255 255 255 / 0.75);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-dasharray: 90;
-    stroke-dashoffset: 90;
-    animation: intro-draw 520ms ease-out forwards;
-  }
-  .intro-line-2 { animation-delay: 160ms; }
-  .intro-line-3 { animation-delay: 320ms; }
-
-  /* The green check. The ONE piece of colour in the film, which is what makes
-     it land — six seconds of white line art and then approval, in green. */
-  .intro-check {
-    fill: none;
-    stroke: #46C46A;
-    stroke-width: 6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 74;
-    stroke-dashoffset: 74;
-    animation: intro-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    filter: drop-shadow(0 0 10px rgb(70 196 106 / 0.55));
-  }
-
-  /* The arc between the machines: one agent, two screens. */
-  .intro-link {
-    fill: none;
-    stroke: rgb(255 255 255 / 0.28);
-    stroke-width: 1.5;
-    stroke-dasharray: 5 7;
-    transition: opacity 500ms ease-out;
-  }
-  .intro-link.is-hidden { opacity: 0; }
-  .intro-pulse { fill: #5AA9FF; filter: drop-shadow(0 0 6px rgb(90 169 255 / 0.9)); }
-
-  /* Rotation and scale have to live in the SAME transform, because a CSS
-     transform replaces the SVG transform attribute rather than composing with
-     it. Keeping the angle in --angle is what lets one keyframe serve all six. */
-  .intro-burst-ray {
-    stroke: rgb(255 255 255 / 0.9);
-    stroke-width: 2;
-    stroke-linecap: round;
-    transform-origin: 380px 112px;
-    /* Delayed to land WITH the hands, not with the start of the swing. The arm
-       transition is 520ms; firing at t=0 detonated the burst in empty air above
-       two hands that were still travelling. */
-    animation: intro-burst 420ms cubic-bezier(0.16, 1, 0.3, 1) 380ms forwards;
-    opacity: 0;
-  }
-  @keyframes intro-burst {
-    0%   { opacity: 0; transform: rotate(var(--angle)) scale(0.3); }
-    30%  { opacity: 1; }
-    100% { opacity: 0; transform: rotate(var(--angle)) scale(1.25); }
-  }
-
-  /* Portal streaks. Each line is rotated to its own angle and flies outward
-     from the centre, which reads as speed without needing a 3D context. */
-  .intro-speed { position: absolute; inset: 0; pointer-events: none; }
-  .intro-speed-line {
+  .film-scaler, .film-camera { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .film-set {
     position: absolute;
-    left: 50%;
-    top: 26%;
-    width: 2px;
-    height: 46vh;
-    background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.85), transparent);
-    transform-origin: 50% 0;
-    transform: rotate(var(--angle)) scaleY(0);
-    animation: intro-streak 900ms cubic-bezier(0.66, 0, 0.34, 1) var(--delay, 0ms) forwards;
+    inset: 0;
+    background: radial-gradient(ellipse 75% 65% at 50% 32%, rgb(var(--surface-2)) 0%, rgb(var(--bg)) 72%);
   }
-  @keyframes intro-streak {
-    0%   { transform: rotate(var(--angle)) translateY(0) scaleY(0); opacity: 0; }
-    30%  { opacity: 1; }
-    100% { transform: rotate(var(--angle)) translateY(64vh) scaleY(3.4); opacity: 0; }
-  }
+  .film-seat { position: absolute; width: 604px; height: 420px; }
 
-  .intro-skip {
-    position: absolute;
-    right: clamp(1rem, 4vw, 3rem);
-    bottom: clamp(1rem, 4vw, 3rem);
+  .film-window {
+    width: 604px;
+    height: 420px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid rgb(var(--fg) / 0.1);
+    background: rgb(var(--bg));
+    box-shadow: 0 28px 60px -24px rgb(0 0 0 / 0.8), 0 2px 6px rgb(0 0 0 / 0.35);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    line-height: 1.4;
+    color: rgb(var(--fg));
+  }
+  .film-window p { margin: 0; }
+  .film-titlebar {
+    height: 26px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    background: rgb(var(--titlebar));
+  }
+  .film-lights { display: flex; gap: 5px; }
+  .film-lights span { width: 8px; height: 8px; border-radius: 50%; }
+  .film-lights span:nth-child(1) { background: rgb(var(--danger) / 0.7); }
+  .film-lights span:nth-child(2) { background: rgb(var(--warn) / 0.7); }
+  .film-lights span:nth-child(3) { background: rgb(var(--success) / 0.7); }
+  .film-title { flex: 1; text-align: center; color: rgb(var(--fg-muted)); }
+  .film-presence { display: flex; gap: 3px; }
+  .film-avatar {
+    flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 0.28);
-    background: rgb(255 255 255 / 0.06);
-    color: rgb(255 255 255 / 0.8);
-    font-size: 0.8125rem;
-    letter-spacing: 0.02em;
-    transition: background-color 150ms ease-out, color 150ms ease-out;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: 600;
+    color: rgb(var(--bg));
   }
-  .intro-skip:hover { background: rgb(255 255 255 / 0.14); color: #fff; }
-  .intro-skip:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  .intro-skip-key {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    padding: 0.05rem 0.35rem;
-    border-radius: 4px;
-    border: 1px solid rgb(255 255 255 / 0.25);
+
+  .film-body { flex: 1; display: flex; min-height: 0; }
+  .film-activity {
+    width: 28px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-top: 8px;
+    background: rgb(var(--activity));
+    color: rgb(var(--activity-fg));
+  }
+  .film-activity .is-active { color: rgb(var(--activity-fg-active)); }
+  .film-tree { width: 72px; flex: none; padding: 6px 0; background: rgb(var(--surface)); color: rgb(var(--fg-muted)); font-size: 9px; }
+  .film-tree p { padding: 1px 6px 1px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .film-tree .film-tree-head { padding-left: 6px; margin-bottom: 4px; font-size: 8px; font-weight: 600; }
+  .film-tree .film-tree-root, .film-tree p:nth-child(2) { padding-left: 6px; }
+  .film-tree .is-open { color: rgb(var(--fg)); background: rgb(var(--selection) / 0.7); }
+
+  .film-editor { width: 316px; flex: none; display: flex; flex-direction: column; background: rgb(var(--tab-active)); }
+  .film-tabs { height: 22px; flex: none; display: flex; background: rgb(var(--tab-strip)); }
+  .film-tab { display: flex; align-items: center; padding: 0 10px; font-size: 9.5px; color: rgb(var(--fg-muted)); background: rgb(var(--tab-inactive)); }
+  .film-tab.is-active { color: rgb(var(--fg)); background: rgb(var(--tab-active)); box-shadow: inset 0 1px 0 rgb(var(--accent)); }
+  .film-code { flex: 1; overflow: hidden; padding-top: 8px; font-family: var(--font-mono); font-size: 9.5px; line-height: 16px; }
+  .film-line { display: flex; white-space: pre; }
+  .film-gutter { width: 22px; flex: none; padding-right: 8px; text-align: right; color: rgb(var(--fg-muted) / 0.6); }
+  .film-text { position: relative; }
+  .film-line.is-removed { background: rgb(var(--danger) / 0.08); }
+  .film-line.is-removed .film-text { opacity: 0.55; text-decoration: line-through; text-decoration-color: rgb(var(--danger) / 0.8); }
+  .film-line.is-ghost { background: rgb(var(--accent-fg) / 0.08); box-shadow: inset 2px 0 0 rgb(var(--accent-fg) / 0.85); }
+  .film-line.is-ghost .film-text { opacity: 0.82; font-style: italic; }
+  /* The landed edit glows green for a moment; --flash runs 1 -> 0. */
+  .film-line.is-landed { background: rgb(var(--success) / calc(var(--flash, 0) * 0.2)); }
+
+  /* Carets. Your own is a bare bar; somebody else's carries their name. */
+  .film-caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.12em; }
+  .film-caret::before { content: ''; position: absolute; left: -0.75px; top: -1px; bottom: -2px; width: 1.5px; background: var(--c); }
+  .film-flag {
+    position: absolute;
+    left: -0.75px;
+    bottom: calc(100% + 1px);
+    padding: 0 3px;
+    border-radius: 2px 2px 2px 0;
+    background: var(--c);
+    color: rgb(var(--bg));
+    font: normal 600 7.5px/11px var(--font-sans);
+    white-space: nowrap;
+  }
+  .film-flag.is-beside { bottom: auto; top: -1px; left: 3px; border-radius: 2px; }
+
+  /* The room's shared terminal: one PTY on the host, so one screen for everyone. */
+  .film-term { height: 150px; flex: none; display: flex; flex-direction: column; border-top: 1px solid rgb(var(--border)); background: rgb(var(--bg)); }
+  .film-term-head { height: 20px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: rgb(var(--surface)); font-size: 8.5px; }
+  .film-term-tab { display: flex; align-items: center; gap: 3px; height: 14px; padding: 0 5px; border-radius: 3px; background: rgb(var(--surface-2)); color: rgb(var(--fg)); }
+  .film-term-who { margin-left: auto; color: rgb(var(--fg-muted)); }
+  .film-term-body { flex: 1; overflow: hidden; padding: 6px 8px; font-family: var(--font-mono); font-size: 9px; line-height: 14px; white-space: pre; color: rgb(var(--fg)); }
+  .film-term-prompt { color: rgb(var(--success)); }
+  .film-term-ok { color: rgb(var(--success)); }
+  .film-term-cursor { display: inline-block; width: 5.5px; height: 11px; vertical-align: -2px; background: rgb(var(--fg) / 0.85); }
+
+  .film-chat { width: 188px; flex: none; display: flex; flex-direction: column; background: rgb(var(--surface)); border-left: 1px solid rgb(var(--border)); }
+  .film-chat-head { height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 8px; border-bottom: 1px solid rgb(var(--border)); font-size: 9px; font-weight: 600; }
+  .film-chat-head .film-muted { margin-left: auto; font-weight: 400; }
+  .film-messages { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 6px; }
+  .film-system { text-align: center; font-size: 8.5px; color: rgb(var(--fg-muted)); }
+  .film-msg { display: flex; align-items: flex-start; gap: 5px; font-size: 9.5px; }
+  .film-msg-name { margin-right: 4px; font-weight: 600; }
+  .film-agent { padding: 5px 6px; border-radius: 5px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg)); font-size: 9.5px; }
+  .film-agent .film-agent-name { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; font-size: 8.5px; color: rgb(var(--fg-muted)); }
+  .film-thinking { display: flex; align-items: center; gap: 4px; font-size: 9px; color: rgb(var(--fg-muted)); }
+  .film-dots::after { content: '…'; }
+  .film-tool { display: flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 9px; color: rgb(var(--fg-muted)); }
+  .film-tool > span { margin-left: auto; font-family: var(--font-sans); }
+  .film-tool-ok { color: rgb(var(--success)); }
+  .film-tool-wait { color: rgb(var(--warn)); }
+  .film-muted { color: rgb(var(--fg-muted)); }
+
+  .film-card { flex: none; height: 84px; padding: 7px 8px; border-radius: 6px; border: 1px solid rgb(var(--warn) / 0.65); background: rgb(var(--warn) / 0.08); }
+  .film-card.is-approved { border-color: rgb(var(--success) / 0.5); background: rgb(var(--success) / 0.06); }
+  .film-card .film-card-title { display: flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 600; color: rgb(var(--warn)); }
+  .film-card.is-approved .film-card-title { color: rgb(var(--fg-muted)); }
+  .film-card .film-card-file { margin-top: 3px; font-family: var(--font-mono); font-size: 9px; }
+  .film-card .film-card-wait { margin-top: 3px; font-size: 8.5px; color: rgb(var(--fg-muted)); }
+  .film-card .film-card-done { margin-top: 12px; display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: rgb(var(--success)); }
+  .film-card-actions { display: flex; gap: 5px; margin-top: 7px; }
+  .film-approve, .film-deny { display: inline-flex; align-items: center; gap: 3px; height: 18px; border-radius: 4px; font-size: 9px; }
+  .film-approve { padding: 0 9px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); font-weight: 600; }
+  .film-approve.is-hover { background: rgb(var(--accent-hover)); }
+  .film-approve.is-pressed { transform: scale(0.94); }
+  .film-deny { padding: 0 8px; border: 1px solid rgb(var(--border-strong)); color: rgb(var(--fg-muted)); }
+
+  .film-prompt { position: relative; height: 46px; flex: none; margin: 0 6px 6px; padding: 5px 22px 5px 7px; border-radius: 5px; border: 1px solid rgb(var(--border-strong) / 0.6); background: rgb(var(--input)); font-size: 9.5px; line-height: 1.35; }
+  .film-placeholder { color: rgb(var(--fg-muted)); }
+  .film-send { position: absolute; right: 6px; bottom: 6px; color: rgb(var(--fg-muted)); }
+
+  .film-status { height: 22px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; background: rgb(var(--status)); color: rgb(var(--status-fg)); font-size: 9px; }
+  .film-status span { display: flex; align-items: center; gap: 4px; }
+
+  .film-loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgb(var(--bg)); color: rgb(var(--fg-muted)); font-size: 11px; }
+  .film-loading-bar { width: 140px; height: 2px; overflow: hidden; background: rgb(var(--border)); }
+  .film-loading-bar span { display: block; height: 100%; background: rgb(var(--accent-fg)); transform-origin: 0 50%; }
+
+  .film-plate { position: absolute; top: 480px; display: flex; align-items: center; gap: 10px; white-space: nowrap; transform: translateX(-50%); font-family: var(--font-sans); }
+  .film-plate-avatar { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 14px; font-weight: 600; color: rgb(var(--bg)); }
+  .film-plate-name { font-size: 17px; font-weight: 500; color: rgb(var(--fg)); }
+  .film-plate-role { margin-left: -4px; padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(var(--border-strong)); font-size: 12px; color: rgb(var(--fg-muted)); }
+
+  .film-log { position: absolute; left: 24px; top: 468px; width: 1232px; padding: 10px 18px; border-radius: 8px; border: 1px solid rgb(var(--border)); background: rgb(var(--surface) / 0.94); font-family: var(--font-mono); font-size: 13px; }
+  .film-log p { margin: 0; }
+  .film-log .film-log-head { margin-bottom: 4px; font-family: var(--font-sans); font-weight: 600; color: rgb(var(--fg)); }
+  .film-log-line { display: grid; grid-template-columns: 52px 240px 1fr; line-height: 19px; color: rgb(var(--fg)); }
+  .film-log-seq { color: rgb(var(--fg-muted)); }
+  .film-log-type { color: rgb(var(--accent-fg)); }
+
+  .film-pointer { position: absolute; margin: -3px 0 0 -3px; color: rgb(var(--bg)); fill: rgb(var(--status-fg)); filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6)); transform-origin: 3px 3px; }
+
+  .film-endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(var(--bg) / 0.88); }
+  .film-endcard p { margin: 0; font-family: var(--font-sans); font-size: 56px; font-weight: 600; line-height: 1.1; letter-spacing: -0.025em; color: rgb(var(--fg)); }
+  /* A dip to black is black: this is a cut in a film, not a surface. */
+  .film-black { position: absolute; inset: 0; background: #000; pointer-events: none; }
+
+  .film-caption { padding: 14px 2px 0; }
+  .film-caption-title { margin: 0; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--accent-fg)); }
+  .film-caption-text { margin: 4px 0 0; max-width: 40rem; font-size: 1rem; line-height: 1.5; color: rgb(var(--fg)); }
+  @media (min-width: 768px) {
+    .film-caption {
+      position: absolute;
+      left: 20px;
+      bottom: 18px;
+      max-width: 33rem;
+      padding: 12px 16px 12px 18px;
+      border-radius: 8px;
+      border: 1px solid rgb(var(--border));
+      background: rgb(var(--bg) / 0.86);
+      box-shadow: inset 3px 0 0 rgb(var(--accent));
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+  }
+
+  .film-controls { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+  .film-play { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgb(var(--border-strong)); color: rgb(var(--fg)); transition: background-color 150ms ease-out; }
+  .film-play:hover { background: rgb(var(--surface-2)); }
+  .film-time { flex: none; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(var(--fg-muted)); }
+  .film-chapters { flex: 1; min-width: 0; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .film-chapters li { flex-basis: 0; min-width: 0; }
+  .film-chapter { width: 100%; display: flex; flex-direction: column; gap: 7px; padding: 8px 0; text-align: left; color: rgb(var(--fg-muted)); transition: color 150ms ease-out; }
+  .film-chapter:hover, .film-chapter.is-current { color: rgb(var(--fg)); }
+  .film-track { display: block; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(var(--border-strong) / 0.5); }
+  .film-track > span { display: block; height: 100%; background: rgb(var(--accent-fg)); transform-origin: 0 50%; }
+  .film-chapter-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+  .film-note { margin-top: 4px; font-size: 0.8125rem; color: rgb(var(--fg-muted)); }
+  @media (max-width: 639px) {
+    .film-time { display: none; }
+    .film-chapter-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   }
 }
-/* --- END nexus cinematic intro --- */
+/* --- END landing film --- */
 
 /* --- BEGIN nexus character --- */
 @layer utilities {
@@ -407,12 +408,5 @@
      on a <g> does NOT resolve against the group's local coordinates. */
   .nexus-arm-wave { animation: nexus-wave 620ms ease-in-out 4; transform-origin: 49px 37px; }
 
-  /* Demo rows arrive rather than appear. 260ms is short enough that stepping
-     through beats quickly never feels laggy. */
-  @keyframes demo-in {
-    from { opacity: 0; transform: translateY(8px) scale(0.985); }
-    to   { opacity: 1; transform: none; }
-  }
-  .demo-in { animation: demo-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 /* --- END nexus character --- */
