@@ -25,7 +25,7 @@
 
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join as joinPath, relative, resolve as resolvePath, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join as joinPath, relative, resolve as resolvePath, sep } from 'node:path';
 
 export type SandboxVerdict = { allowed: true } | { allowed: false; reason: string };
 
@@ -161,13 +161,18 @@ function checkSensitive(relSegments: string[]): string | null {
  *   3. Deny the sensitive set even inside the cwd — a deny-list, and only
  *      ever as complete as the list above.
  */
-export function checkPath(candidate: string, roomCwd: string): SandboxVerdict {
+export function checkPath(rawCandidate: string, roomCwd: string): SandboxVerdict {
   // Reject an embedded NUL before it reaches the filesystem — Node's fs calls
   // throw a raw TypeError on one, which is not a shape this function should
   // have to turn into a verdict downstream.
-  if (candidate.includes('\0')) {
+  if (rawCandidate.includes('\0')) {
     return deny('Path contains an invalid character.');
   }
+  // `~` means the home directory to the tools that will open this path (the
+  // agent CLI expands it), so it must mean that here too. Unexpanded,
+  // "~/.ssh" resolved to "<room>/~/.ssh", read as inside the room, and was
+  // allowed: a path check that disagrees with the opener is no check.
+  const candidate = expandTilde(rawCandidate);
 
   let rootReal: string;
   try {
@@ -193,6 +198,96 @@ export function checkPath(candidate: string, roomCwd: string): SandboxVerdict {
     return deny(sensitiveReason);
   }
 
+  return ALLOW;
+}
+
+/** Characters that make a path segment a pattern rather than a name. */
+const GLOB_META = /[*?[\]{}!]/;
+
+/** Names a pattern must not be able to reach, checked one segment at a time. */
+const SENSITIVE_PROBES = [...SENSITIVE_DIR_NAMES, ...SENSITIVE_EXACT_NAMES, '.env', '.env.local'];
+
+/** `{a,b}c` -> ['ac', 'bc'], one level deep: enough for what tools are sent. */
+function expandBraces(segment: string): string[] {
+  const match = /\{([^{}]*)\}/.exec(segment);
+  if (match === null) return [segment];
+  const before = segment.slice(0, match.index);
+  const after = segment.slice(match.index + match[0].length);
+  return (match[1] ?? '').split(',').flatMap((alt) => expandBraces(before + alt + after));
+}
+
+/** One glob segment as an anchored, case-insensitive regex. */
+function segmentRegex(segment: string): RegExp {
+  let out = '';
+  for (let i = 0; i < segment.length; i += 1) {
+    const ch = segment[i] as string;
+    if (ch === '*') out += '[^/]*';
+    else if (ch === '?') out += '[^/]';
+    else if (ch === '[') {
+      const close = segment.indexOf(']', i + 1);
+      if (close === -1) {
+        out += '\\[';
+        continue;
+      }
+      let body = segment.slice(i + 1, close);
+      if (body.startsWith('!')) body = `^${body.slice(1)}`;
+      out += `[${body.replace(/\\/g, '\\\\')}]`;
+      i = close;
+    } else out += ch.replace(/[.+^${}()|\\]/g, '\\$&');
+  }
+  return new RegExp(`^${out}$`, 'i');
+}
+
+/**
+ * Whether a wildcard segment could name a sensitive file. It must both match
+ * the name and carry some of its literal text: `.e*` and `*rsa*` are refused,
+ * a bare `*` or `*.ts` is not (it would refuse every listing otherwise).
+ */
+function segmentReaches(segment: string, name: string): boolean {
+  return expandBraces(segment).some((alt) => {
+    const literal = caseFold(alt.replace(/[*?!]|\[[^\]]*\]/g, ''));
+    return literal !== '' && name.includes(literal) && segmentRegex(alt).test(name);
+  });
+}
+
+/**
+ * The sandbox for a glob: Glob's `pattern`, Grep's `glob`. The literal part
+ * before the first wildcard is a path like any other (outside the room or
+ * under `.ssh` is refused); the wildcard part is refused when it could name a
+ * sensitive file (`.env*`, `id_*`, `.git/conf*`). Both tools are
+ * auto-approved, so this is the only thing standing between them and those
+ * files: before it, an absolute or `~` pattern listed the host's home.
+ */
+export function checkGlob(pattern: string, roomCwd: string, base?: string): SandboxVerdict {
+  if (pattern.includes('\0')) return deny('Pattern contains an invalid character.');
+  let expanded = expandTilde(pattern.trim());
+  if (base !== undefined && base !== '' && !isAbsolute(expanded)) {
+    expanded = joinPath(expandTilde(base), expanded);
+  }
+  const segments = expanded.split(/[\\/]/);
+  const firstWild = segments.findIndex((segment) => GLOB_META.test(segment));
+  if (firstWild === -1) return checkPath(expanded, roomCwd);
+
+  const literal = segments.slice(0, firstWild).join('/');
+  const prefix = literal === '' ? (isAbsolute(expanded) ? '/' : '.') : literal;
+  const prefixVerdict = checkPath(prefix, roomCwd);
+  if (!prefixVerdict.allowed) return prefixVerdict;
+
+  const rest = segments.slice(firstWild);
+  for (let k = 0; k < rest.length; k += 1) {
+    const segment = rest[k] as string;
+    if (segment === '' || segment === '**') continue;
+    for (const name of SENSITIVE_PROBES) {
+      if (segmentReaches(segment, name)) {
+        return deny(`That pattern can reach a sensitive file ("${name}").`);
+      }
+    }
+    const previous = k > 0 ? (rest[k - 1] as string) : segments[firstWild - 1] ?? '';
+    const previousIsGit = previous === '**' || segmentRegex(previous).test('.git');
+    if (previousIsGit && (segment === 'config' || segmentReaches(segment, 'config'))) {
+      return deny('That pattern can reach .git/config.');
+    }
+  }
   return ALLOW;
 }
 

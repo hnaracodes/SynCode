@@ -9,7 +9,7 @@ import { createPermissionGate } from './permissions.js';
 import type { AgentRuntime, Interrupter, ModelChoice } from './runtime/types.js';
 import type { Decision, PermissionGate, RequestVisibility } from './permissions.js';
 import { createTurnGate } from './turnGate.js';
-import { checkCommand, checkPath } from './sandbox.js';
+import { checkCommand, checkGlob, checkPath } from './sandbox.js';
 import { buildAgentEnv } from './subprocessEnv.js';
 import { claudeCodeExecutablePath } from './agentExecutable.js';
 import type { Batch, PendingPrompt, Roster } from './turnGate.js';
@@ -151,13 +151,23 @@ type PromptMessage =
  * name a filesystem target: a tool that invents a third spelling is a gap, and
  * saying so here is more useful than implying completeness.
  */
-function sandboxDenial(input: unknown, roomCwd: string): string | null {
+export function sandboxDenial(toolName: string, input: unknown, roomCwd: string): string | null {
   if (typeof input !== 'object' || input === null) return null;
   const record = input as Record<string, unknown>;
   for (const key of ['path', 'file_path', 'notebook_path']) {
     const value = record[key];
     if (typeof value !== 'string') continue;
     const verdict = checkPath(value, roomCwd);
+    if (!verdict.allowed) return verdict.reason;
+  }
+  // Globs name files too. Glob's `pattern` is a path pattern (Grep's
+  // `pattern` is a regex over contents, and is NOT one); Grep's `glob`
+  // filters which files it opens, and overrides .gitignore when it does.
+  const searchBase = typeof record['path'] === 'string' ? record['path'] : undefined;
+  const globs = [toolName === 'Glob' ? record['pattern'] : undefined, record['glob']];
+  for (const value of globs) {
+    if (typeof value !== 'string') continue;
+    const verdict = checkGlob(value, roomCwd, searchBase);
     if (!verdict.allowed) return verdict.reason;
   }
   const command = record['command'];
@@ -440,7 +450,7 @@ export function startAgent(room: Room, emit: EmitFn, deps: AgentDeps = {}): Agen
                     },
                   };
                 }
-                const sandboxed = sandboxDenial(toolInput, room.cwd);
+                const sandboxed = sandboxDenial(toolName, toolInput, room.cwd);
                 if (sandboxed !== null) {
                   return {
                     hookSpecificOutput: {
@@ -481,7 +491,7 @@ export function startAgent(room: Room, emit: EmitFn, deps: AgentDeps = {}): Agen
         // not a property anyone can rely on. Both seams enforce it, for the
         // same reason both route through `decide`.
         if (!turnActive) return { behavior: 'deny', message: OUTSIDE_TURN };
-        const sandboxed = sandboxDenial(input, room.cwd);
+        const sandboxed = sandboxDenial(toolName, input, room.cwd);
         if (sandboxed !== null) {
           return { behavior: 'deny', message: sandboxed };
         }
